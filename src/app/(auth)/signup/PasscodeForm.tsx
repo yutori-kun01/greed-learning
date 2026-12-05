@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { enterSignupPasscode } from '@/actions/signup';
 import { useTurnstile } from '@/components/Turnstile';
 
-export default function PasscodeForm() {
+export default function PasscodeForm({ acceptsMemberPasscode = false }: { acceptsMemberPasscode?: boolean }) {
   const [passcode, setPasscode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -38,7 +38,11 @@ export default function PasscodeForm() {
     <div className="auth-container">
       <div className="auth-box">
         <h1 className="auth-title">会員登録</h1>
-        <p className="auth-subtitle">案内されたパスコードを入力してください</p>
+        <p className="auth-subtitle">
+          {acceptsMemberPasscode
+            ? '案内されたパスコード（メールで届いた会員パスコード）を入力してください'
+            : '案内されたパスコードを入力してください'}
+        </p>
 
         {error && <div className="auth-error">{error}</div>}
 
@@ -46,7 +50,7 @@ export default function PasscodeForm() {
           <label className="auth-label">
             <span>パスコード</span>
             <input
-              type="password"
+              type={acceptsMemberPasscode ? 'text' : 'password'}
               className="auth-input"
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
@@ -63,7 +67,11 @@ export default function PasscodeForm() {
         </form>
 
         <p className="auth-foot">
-          すでにアカウントをお持ちの方は <a href="/login" className="auth-link">ログイン</a>
+          {acceptsMemberPasscode ? (
+            <>すでにアカウントをお持ちの方は <a href="/login?next=/redeem" className="auth-link">ログインしてパスコードを入力</a></>
+          ) : (
+            <>すでにアカウントをお持ちの方は <a href="/login" className="auth-link">ログイン</a></>
+          )}
         </p>
       </div>
     </div>

@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { canAccessCourse, getAccessibleCourseIds } from './access';
 import { getDb } from '@/db';
+import { tsuzuriPlanIdsForUser } from '@/lib/tsuzuri';
+
+// Covered against a real SQLite database in tsuzuri.test.ts; here it only
+// needs to feed plans into the same decision.
+vi.mock('@/lib/tsuzuri', () => ({ tsuzuriPlanIdsForUser: vi.fn(async () => []) }));
 
 // A drizzle-shaped chain that resolves to `result` whether the caller ends
 // with .limit() or just awaits the builder.
@@ -29,6 +34,7 @@ const activeOnPlan = { id: 'u1', subscriptionStatus: 'ACTIVE', planId: 'plan-pro
 
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
+  vi.mocked(tsuzuriPlanIdsForUser).mockReset().mockResolvedValue([]);
 });
 
 describe('canAccessCourse', () => {
@@ -90,6 +96,21 @@ describe('canAccessCourse', () => {
     await expect(
       canAccessCourse(D1, 'u1', { id: 'c1', requiredPlanId: 'plan-elite' })
     ).resolves.toBe(true);
+  });
+
+  it('allows a member whose tsuzuri-mail tag maps to the plan, with no subscription', async () => {
+    vi.mocked(tsuzuriPlanIdsForUser).mockResolvedValue(['plan-pro']);
+    mockQueries([{ id: 'u1', subscriptionStatus: 'NONE', planId: null }], []);
+    await expect(
+      canAccessCourse(D1, 'u1', { id: 'c1', requiredPlanId: 'plan-pro' })
+    ).resolves.toBe(true);
+  });
+
+  it('denies a member once the tsuzuri-mail tag is gone', async () => {
+    mockQueries([{ id: 'u1', subscriptionStatus: 'NONE', planId: null }], [], []);
+    await expect(
+      canAccessCourse(D1, 'u1', { id: 'c1', requiredPlanId: 'plan-pro' })
+    ).resolves.toBe(false);
   });
 
   it('denies a user row that no longer exists', async () => {

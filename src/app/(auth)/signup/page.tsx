@@ -4,6 +4,7 @@ import { getDb } from '@/db';
 import { user } from '@/db/schema';
 import { getSiteSettingsQuery } from '@/lib/queries';
 import { SIGNUP_PASS_COOKIE, verifySignupPass } from '@/lib/signupPass';
+import { TSUZURI_CONTACT_COOKIE, tsuzuriSignupContact } from '@/lib/tsuzuriSignup';
 import PasscodeForm from './PasscodeForm';
 import SignupForm from './SignupForm';
 
@@ -19,8 +20,9 @@ export const dynamic = 'force-dynamic';
 export default async function SignupPage() {
   const settings = await getSiteSettingsQuery();
   const passcode = settings?.signupPasscode ?? null;
+  const tsuzuriLinked = Boolean(settings?.tsuzuriLinkedAt);
 
-  if (!passcode) {
+  if (!passcode && !tsuzuriLinked) {
     // First run: nobody is admin yet, so the operator signs up here with
     // BOOTSTRAP_ADMIN_EMAIL (the only address the hook accepts without a
     // passcode) and sets the passcode afterwards.
@@ -46,8 +48,19 @@ export default async function SignupPage() {
     );
   }
 
-  const pass = (await cookies()).get(SIGNUP_PASS_COOKIE)?.value;
-  const unlocked = await verifySignupPass(pass, process.env.BETTER_AUTH_SECRET ?? '', passcode);
+  const jar = await cookies();
+  const pass = jar.get(SIGNUP_PASS_COOKIE)?.value;
+  const secret = process.env.BETTER_AUTH_SECRET ?? '';
+  // A tsuzuri-mail member passcode unlocks the form too (see src/lib/tsuzuriSignup.ts).
+  const viaTsuzuri = tsuzuriLinked
+    ? await tsuzuriSignupContact(pass, jar.get(TSUZURI_CONTACT_COOKIE)?.value, secret)
+    : null;
+  const unlocked = Boolean(viaTsuzuri) || (await verifySignupPass(pass, secret, passcode));
 
-  return unlocked ? <SignupForm /> : <PasscodeForm />;
+  if (unlocked) {
+    return viaTsuzuri
+      ? <SignupForm next="/redeem" notice="パスコードを確認しました。アカウントを作成すると、講座が開きます。" />
+      : <SignupForm />;
+  }
+  return <PasscodeForm acceptsMemberPasscode={tsuzuriLinked} />;
 }

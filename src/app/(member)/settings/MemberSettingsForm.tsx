@@ -1,5 +1,7 @@
 'use client';
 import React, { useState, useTransition } from 'react';
+import PasscodeHistory from '@/components/PasscodeHistory';
+import type { PasscodeHistoryEntry } from '@/lib/tsuzuri';
 import { useTheme } from 'next-themes';
 import { updateUserProfile } from '@/actions/settings';
 import { createSubscriptionCheckoutSession, createBillingPortalSession } from '@/actions/subscription';
@@ -26,6 +28,7 @@ export default function MemberSettingsForm({
   plans = [],
   currentPlan = null,
   grantedPlans = [],
+  passcodes = [],
   subscriptionStatus = 'NONE',
   initialTab = 'profile',
 }: {
@@ -34,12 +37,13 @@ export default function MemberSettingsForm({
   currentPlan?: Plan | null;
   /** Plans the operator granted by hand. No billing, any number of them. */
   grantedPlans?: Array<{ id: string; name: string }>;
+  passcodes?: PasscodeHistoryEntry[];
   subscriptionStatus?: string;
   initialTab?: string;
 }) {
   const { theme, setTheme } = useTheme();
   // Nothing to show until the site sells a plan (or the member already has one).
-  const showPlanTab = plans.length > 0 || currentPlan !== null || grantedPlans.length > 0;
+  const showPlanTab = plans.length > 0 || currentPlan !== null || grantedPlans.length > 0 || passcodes.length > 0;
   const grantedPlanIds = new Set(grantedPlans.map((p) => p.id));
   const [activeTab, setActiveTab] = useState(initialTab === 'plan' && !showPlanTab ? 'profile' : initialTab);
   const [mounted, setMounted] = useState(false);
@@ -268,6 +272,16 @@ export default function MemberSettingsForm({
               <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 4 }}>運営から付与されたプラン</p>
               <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--gold-2)' }}>{grantedPlans.map((p) => p.name).join('、')}</p>
               <p style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 4 }}>お支払いは不要です。</p>
+            </div>
+          )}
+
+          {passcodes.length > 0 && (
+            <div style={{ marginBottom: 24 }}>
+              <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 8 }}>これまでに登録したパスコード</p>
+              <PasscodeHistory entries={passcodes} />
+              <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>
+                メールで届いたパスコードは <a href="/redeem" style={{ color: 'var(--gold-2)' }}>こちら</a> から登録できます。
+              </p>
             </div>
           )}
 

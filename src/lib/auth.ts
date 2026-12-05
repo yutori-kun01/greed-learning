@@ -4,10 +4,13 @@ import { getDb } from "@/db";
 import { APIError } from "better-auth/api";
 import { sendEmail } from "@/lib/email";
 import { captcha } from "better-auth/plugins";
-import { eq } from "drizzle-orm";
-import { siteSettings } from "@/db/schema";
+import { and, eq, isNull } from "drizzle-orm";
+import { siteSettings, tsuzuriMembers } from "@/db/schema";
 import { isSignupAllowed } from "@/lib/signupPolicy";
 import { SIGNUP_PASS_COOKIE, readCookie, verifySignupPass } from "@/lib/signupPass";
+import { claimMember } from "@/lib/tsuzuri";
+import { TSUZURI_CONTACT_COOKIE, tsuzuriSignupContact } from "@/lib/tsuzuriSignup";
+
 
 const emailIsConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL);
 
@@ -121,11 +124,23 @@ export function getAuth(d1: D1Database) {
               .from(siteSettings)
               .where(eq(siteSettings.id, "1"))
               .limit(1);
-            const hasValidPasscodePass = await verifySignupPass(
-              readCookie(cookieHeader, SIGNUP_PASS_COOKIE),
-              process.env.BETTER_AUTH_SECRET ?? "",
-              settings[0]?.signupPasscode
-            );
+            const passToken = readCookie(cookieHeader, SIGNUP_PASS_COOKIE);
+            const authSecret = process.env.BETTER_AUTH_SECRET ?? "";
+            let hasValidPasscodePass = await verifySignupPass(passToken, authSecret, settings[0]?.signupPasscode);
+
+            // A tsuzuri-mail member passcode: valid only while that reader is
+            // not yet bound to another account.
+            if (!hasValidPasscodePass) {
+              const contactId = await tsuzuriSignupContact(passToken, readCookie(cookieHeader, TSUZURI_CONTACT_COOKIE), authSecret);
+              if (contactId) {
+                const unbound = await db
+                  .select({ contactId: tsuzuriMembers.contactId })
+                  .from(tsuzuriMembers)
+                  .where(and(eq(tsuzuriMembers.contactId, contactId), isNull(tsuzuriMembers.userId)))
+                  .limit(1);
+                hasValidPasscodePass = unbound.length > 0;
+              }
+            }
 
             if (!isSignupAllowed(
               newUser.email,
@@ -141,6 +156,19 @@ export function getAuth(d1: D1Database) {
             if (bootstrapEmail && newUser.email.trim().toLowerCase() === bootstrapEmail) {
               return { data: { ...newUser, role: "ADMIN" } };
             }
+          },
+          // Bind the tsuzuri-mail reader whose passcode unlocked this signup.
+          after: async (createdUser, context) => {
+            const cookieHeader =
+              context?.request?.headers.get("cookie") ?? context?.headers?.get("cookie") ?? null;
+            const contactId = await tsuzuriSignupContact(
+              readCookie(cookieHeader, SIGNUP_PASS_COOKIE),
+              readCookie(cookieHeader, TSUZURI_CONTACT_COOKIE),
+              process.env.BETTER_AUTH_SECRET ?? ""
+            );
+            if (!contactId) return;
+            const result = await claimMember(db, contactId, createdUser.id);
+            console.log(JSON.stringify({ msg: "tsuzuri.claim", user: createdUser.id, result }));
           },
         },
       },

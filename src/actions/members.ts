@@ -1,6 +1,7 @@
 'use server';
 
 import { getDb } from '@/db';
+import { passcodeHistory, type PasscodeHistoryEntry } from '@/lib/tsuzuri';
 import { courses, enrollments, memberPlans, plans, user } from '@/db/schema';
 import { and, asc, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
@@ -27,6 +28,8 @@ export type MemberAccess = {
   subscriptionStatus: string;
   hasStripeSubscription: boolean;
   role: 'ADMIN' | 'MEMBER';
+  /** tsuzuri-mail passcodes this account has used. */
+  passcodes: PasscodeHistoryEntry[];
 };
 
 export async function getMemberAccess(userId: string): Promise<MemberAccess> {
@@ -78,6 +81,7 @@ export async function getMemberAccess(userId: string): Promise<MemberAccess> {
     subscriptionStatus: target.subscriptionStatus,
     hasStripeSubscription: Boolean(target.stripeSubscriptionId),
     role: target.role,
+    passcodes: await passcodeHistory(db(), userId),
   };
 }
 

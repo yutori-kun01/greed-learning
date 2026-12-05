@@ -1,21 +1,24 @@
 import { getDb } from '@/db';
 import { user, enrollments, memberPlans } from '@/db/schema';
 import { eq, and, inArray } from 'drizzle-orm';
+import { tsuzuriPlanIdsForUser } from '@/lib/tsuzuri';
 
 type CourseAccessInfo = { id: string; requiredPlanId: string | null };
 type Db = ReturnType<typeof getDb>;
 
 /**
  * Every plan the member currently holds: the Stripe subscription's plan while
- * it is ACTIVE, plus each plan an operator granted by hand (memberPlans).
+ * it is ACTIVE, each plan an operator granted by hand (memberPlans), and each
+ * plan mapped to a tag their tsuzuri-mail reader currently has (src/lib/tsuzuri.ts).
  */
 async function getHeldPlanIds(db: Db, userId: string): Promise<Set<string>> {
-  const [userRow, granted] = await Promise.all([
+  const [userRow, granted, viaTsuzuri] = await Promise.all([
     db.select().from(user).where(eq(user.id, userId)).limit(1),
     db.select({ planId: memberPlans.planId }).from(memberPlans).where(eq(memberPlans.userId, userId)),
+    tsuzuriPlanIdsForUser(db, userId),
   ]);
   const me = userRow[0];
-  const held = new Set<string>(granted.map((g: { planId: string }) => g.planId));
+  const held = new Set<string>([...granted.map((g: { planId: string }) => g.planId), ...viaTsuzuri]);
   if (me && me.subscriptionStatus === 'ACTIVE' && me.planId) held.add(me.planId);
   return held;
 }

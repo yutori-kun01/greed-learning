@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTurnstile } from '@/components/Turnstile';
 import { authErrorMessage } from '@/lib/authErrors';
 
-export default function SignupForm({ notice }: { notice?: string }) {
+export default function SignupForm({ notice, next = '/dashboard' }: { notice?: string; next?: string }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +35,7 @@ export default function SignupForm({ notice }: { notice?: string }) {
       setLoading(false);
       turnstile.reset();
     } else {
-      router.push('/dashboard'); // or /courses
+      router.push(next);
     }
   };
 

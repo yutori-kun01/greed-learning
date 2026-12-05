@@ -40,7 +40,10 @@ export default function LoginPage() {
       setLoading(false);
       turnstile.reset();
     } else {
-      router.push('/dashboard'); // or /courses
+      // Return to the page that sent the visitor here (e.g. /redeem), but only
+      // to a path on this site.
+      const next = new URLSearchParams(window.location.search).get('next');
+      router.push(next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/dashboard');
     }
   };
 

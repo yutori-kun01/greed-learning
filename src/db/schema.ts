@@ -414,6 +414,43 @@ export const siteSettings = sqliteTable('siteSettings', {
   pointsCourseComplete: integer('pointsCourseComplete'),
   pointsStreakMilestone: integer('pointsStreakMilestone'),
 
+  // tsuzuri-mail integration (src/lib/tsuzuri.ts). Off until an admin pastes
+  // a pairing code from tsuzuri-mail; the shared key is stored encrypted.
+  tsuzuriUrl: text('tsuzuriUrl'),
+  tsuzuriSecretEnc: text('tsuzuriSecretEnc'),
+  tsuzuriLinkedAt: text('tsuzuriLinkedAt'),
+
   updatedAt: text('updatedAt').notNull(),
 });
+
+// ========================
+//  tsuzuri-mail integration
+// ========================
+
+// One row per tsuzuri-mail reader that was given a member passcode. The
+// reader's current tsuzuri tags decide which plans they hold (tsuzuriTagPlans);
+// tsuzuri pushes tag changes every minute. userId is set once the passcode is
+// redeemed, which can happen only once. Rows are never deleted when tags go
+// away, so the member's account and history stay.
+export const tsuzuriMembers = sqliteTable("tsuzuriMembers", {
+  contactId: text("contactId").primaryKey(),
+  userId: text("userId").references(() => user.id, { onDelete: "set null" }),
+  tags: text("tags").default("[]").notNull(),        // JSON string[]
+  sources: text("sources").default("[]").notNull(),  // JSON string[]: tsuzuri form names
+  deleted: integer("deleted", { mode: "boolean" }).default(false).notNull(),
+  redeemedAt: text("redeemedAt"),
+  updatedAt: text("updatedAt").notNull(),
+}, (t) => [
+  index("tsuzuriMembers_userId_idx").on(t.userId),
+]);
+
+// "Members with tsuzuri tag X hold plan Y."
+export const tsuzuriTagPlans = sqliteTable("tsuzuriTagPlans", {
+  id: text("id").primaryKey(),
+  tag: text("tag").notNull(),
+  planId: text("planId").references(() => plans.id, { onDelete: "cascade" }).notNull(),
+  createdAt: text("createdAt").notNull(),
+}, (t) => [
+  uniqueIndex("tsuzuriTagPlans_tag_planId_unique").on(t.tag, t.planId),
+]);
 

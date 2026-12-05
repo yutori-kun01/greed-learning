@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import PasscodeHistory from '@/components/PasscodeHistory';
 import {
   getMemberAccess,
   grantCourseAccess,
@@ -101,6 +102,15 @@ export default function MemberAccessPanel({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {error && <p style={{ color: '#ef4444', fontSize: 12, margin: 0 }}>{error}</p>}
+
+      {access.passcodes.length > 0 && (
+        <div>
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+            tsuzuri-mail のパスコード（{access.passcodes.length} 件）
+          </div>
+          <PasscodeHistory entries={access.passcodes} compact />
+        </div>
+      )}
 
       <div>
         <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>

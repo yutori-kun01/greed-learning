@@ -6,6 +6,7 @@ import { getDb } from '@/db';
 import { user as userTable, plans, memberPlans } from '@/db/schema';
 import { asc, eq } from 'drizzle-orm';
 import { getActivePlans } from '@/lib/queries';
+import { passcodeHistory } from '@/lib/tsuzuri';
 
 export default async function MemberSettingsPage({
   searchParams,
@@ -39,8 +40,11 @@ export default async function MemberSettingsPage({
     .where(eq(memberPlans.userId, session.user.id))
     .orderBy(asc(plans.sortOrder));
 
+  const passcodes = await passcodeHistory(db, session.user.id);
+
   return (
     <MemberSettingsForm
+      passcodes={passcodes}
       user={me}
       plans={activePlans}
       currentPlan={currentPlan}
