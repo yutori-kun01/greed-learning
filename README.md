@@ -48,3 +48,6 @@ npm run build:worker # opennextjs-cloudflare build
 ## 本番デプロイ
 
 はじめての方は [docs/SETUP_GUIDE.md](./docs/SETUP_GUIDE.md)（画面操作だけの手順）、詳細は [DEPLOY.md](./DEPLOY.md) を参照してください。
+
+- テスト環境（staging）：[docs/STAGING.md](./docs/STAGING.md)
+- tsuzuri-mail 連携：[docs/TSUZURI_INTEGRATION.md](./docs/TSUZURI_INTEGRATION.md)

@@ -62,7 +62,10 @@ const file = join(tmpdir(), `worker-secrets-${process.pid}.json`)
 writeFileSync(file, JSON.stringify(present), { mode: 0o600 })
 
 try {
-  execFileSync('npx', ['wrangler', 'secret', 'bulk', file], { stdio: 'inherit' })
+  // WRANGLER_CONFIG points at another config (the staging Worker); unset
+  // means wrangler.toml, the production Worker.
+  const config = process.env.WRANGLER_CONFIG ? ['-c', process.env.WRANGLER_CONFIG] : []
+  execFileSync('npx', ['wrangler', 'secret', 'bulk', file, ...config], { stdio: 'inherit' })
   console.log(`Synced ${names.length} Worker secret(s): ${names.join(', ')}`)
 } finally {
   rmSync(file, { force: true })
