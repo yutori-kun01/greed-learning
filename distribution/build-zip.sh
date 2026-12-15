@@ -85,12 +85,30 @@ done
 
 # Buyer-facing docs. The setup manual is the same text as the note article.
 cp "$here/note/01_設定マニュアル.md" "$out/docs/SETUP_GUIDE.md"
+grep -v '^<!-- image:' "$here/note/02_操作マニュアル.md" > "$out/docs/OPERATION_GUIDE.md"
+# MANUAL.html is generated from the Markdown above. The committed copy is
+# used, after checking it matches the Markdown (when python3 is available).
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$here/make-manual.py" "$work/MANUAL.check.html" >/dev/null
+  if ! cmp -s "$work/MANUAL.check.html" "$here/manual/MANUAL.html"; then
+    echo "build-zip: manual/MANUAL.html がマニュアル（.md）と一致しません。python3 distribution/make-manual.py を実行してコミットしてください。" >&2
+    exit 1
+  fi
+else
+  echo "注意: python3 がないため、MANUAL.html が最新かを確認できませんでした。" >&2
+fi
+cp "$here/manual/MANUAL.html" "$out/MANUAL.html"
 cp "$here/zip-root/docs/AI_ASSIST.md" "$out/docs/AI_ASSIST.md"
 cp "$here/zip-root/README_FIRST.txt" "$out/README_FIRST.txt"
 cp "$here/zip-root/LICENSE.txt" "$out/LICENSE.txt"
 
 # Nothing of the operator's may remain, migrations included.
-leaks="$(grep -rnIiE "taida|tider|n8n marketing|怠惰|yutori|$current_id|claude/attachment" "$out" || true)"
+pattern="taida|tider|n8n marketing|怠惰|yutori|$current_id|claude/attachment"
+# MANUAL.html embeds images as base64, which can spell anything by chance;
+# its text is checked with the image data taken out.
+leaks="$(grep -rnIiE "$pattern" "$out" --exclude=MANUAL.html || true)
+$(sed -E 's#data:image/[a-z]+;base64,[A-Za-z0-9+/=]+##g' "$out/MANUAL.html" | grep -niE "$pattern" || true)"
+leaks="$(printf '%s' "$leaks" | sed '/^$/d')"
 if [ -n "$leaks" ]; then
   echo "build-zip: 販売者固有の値が残っています:" >&2
   echo "$leaks" >&2
