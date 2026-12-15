@@ -6,6 +6,7 @@ import { eq, and } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/session';
 import { recordLessonCompletion } from '@/lib/gamification';
+import { hasWaitedLongEnough, requiredWatchSeconds } from '@/lib/watchRule';
 import {
   buildCourseJourneys,
   buildMemberRewards,
@@ -24,7 +25,7 @@ export async function toggleLessonComplete(lessonId: string, isCompleted: boolea
   // to has to be re-checked here. Without this any member could mark any
   // lesson of any course complete, including courses they cannot open.
   const lessonRows = await db()
-    .select({ id: lessons.id, courseId: lessons.courseId })
+    .select({ id: lessons.id, courseId: lessons.courseId, videoUrl: lessons.videoUrl, duration: lessons.duration })
     .from(lessons)
     .where(eq(lessons.id, lessonId))
     .limit(1);
@@ -58,6 +59,23 @@ export async function toggleLessonComplete(lessonId: string, isCompleted: boolea
 
   const wasCompleted = existing[0]?.isCompleted ?? false;
   const firstCompletion = isCompleted && !wasCompleted;
+
+  // The page's playback bar runs in the browser, so on its own it only keeps
+  // honest members honest. The server checks its own clock: half the video's
+  // length must have passed since the member first opened the lesson.
+  // Admins skip the rule, as they do on the page, to check their lessons.
+  if (firstCompletion && user.role !== 'ADMIN') {
+    const required = requiredWatchSeconds(lesson);
+    if (!hasWaitedLongEnough(existing[0]?.openedAt, required)) {
+      // Returned, not thrown: production builds replace a thrown message
+      // with a generic one, and a member can reach this honestly (playback
+      // counted in another browser), so they need to read why.
+      return {
+        success: false as const,
+        error: '動画を半分以上視聴してから完了にしてください。（別の端末で視聴した場合は、この端末でももう少し視聴を続けてください）',
+      };
+    }
+  }
 
   // Snapshot of what is open before this completion, to tell the member
   // afterwards what it opened up. Courses reuse the access check's load.
@@ -97,5 +115,5 @@ export async function toggleLessonComplete(lessonId: string, isCompleted: boolea
   revalidatePath(`/courses/${lesson.courseId}`);
   revalidatePath('/rewards');
 
-  return { success: true, isCompleted, reward, unlocked };
+  return { success: true as const, isCompleted, reward, unlocked };
 }

@@ -119,6 +119,8 @@ jobs:
           DB: dummy
           BETTER_AUTH_SECRET: dummy
           NEXT_PUBLIC_APP_URL: ${{ env.APP_URL }}
+          # Fixed at build time; see next.config.ts.
+          CSP_REPORT_ONLY: ${{ vars.CSP_REPORT_ONLY }}
 
       - name: Build (Cloudflare Worker)
         run: pnpm run build:worker
@@ -126,6 +128,8 @@ jobs:
           DB: dummy
           BETTER_AUTH_SECRET: dummy
           NEXT_PUBLIC_APP_URL: ${{ env.APP_URL }}
+          # Fixed at build time; see next.config.ts.
+          CSP_REPORT_ONLY: ${{ vars.CSP_REPORT_ONLY }}
 
       # D1 must already exist and its id must match wrangler.toml, otherwise the
       # deploy silently succeeds against a database the app cannot use. R2 is

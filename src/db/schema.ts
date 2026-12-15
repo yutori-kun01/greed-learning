@@ -261,6 +261,10 @@ export const lessonProgress = sqliteTable("lessonProgress", {
   isCompleted: integer("isCompleted", { mode: "boolean" }).default(false).notNull(),
   watchedSeconds: integer("watchedSeconds").default(0).notNull(),
   completedAt: text("completedAt"),
+  // When the member first opened the lesson page, by the server's clock.
+  // Completing a lesson with a video waits for half its length from here
+  // (see src/lib/watchRule.ts).
+  openedAt: text("openedAt"),
 }, (t) => [
   // The progress upsert reads by this pair before writing; unique also stops
   // a concurrent toggle creating two rows for one lesson.

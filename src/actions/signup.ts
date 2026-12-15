@@ -1,11 +1,9 @@
 'use server';
 
 import { cookies, headers } from 'next/headers';
-import { eq } from 'drizzle-orm';
-import { getDb } from '@/db';
-import { rateLimit } from '@/db/schema';
 import { getSiteSettingsQuery } from '@/lib/queries';
 import { verifyTurnstile } from '@/lib/turnstile';
+import { withinAttemptLimit } from '@/lib/attemptLimit';
 import {
   SIGNUP_PASS_COOKIE,
   SIGNUP_PASS_TTL_SECONDS,
@@ -17,33 +15,6 @@ const MAX_ATTEMPTS = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 
 export type PasscodeResult = { ok: true } | { ok: false; error: string };
-
-const db = () => getDb(process.env.DB as unknown as D1Database);
-
-/**
- * Counts a passcode attempt for this client and reports whether it is still
- * within the limit. Stored in D1 (the same table Better Auth's limiter uses)
- * because Worker isolates share no memory.
- */
-async function withinAttemptLimit(ip: string): Promise<boolean> {
-  const key = `signup-passcode:${ip}`;
-  const now = Date.now();
-  const rows = await db().select().from(rateLimit).where(eq(rateLimit.key, key)).limit(1);
-  const row = rows[0];
-
-  if (!row || now - row.lastRequest > WINDOW_MS) {
-    if (row) {
-      await db().update(rateLimit).set({ count: 1, lastRequest: now }).where(eq(rateLimit.id, row.id));
-    } else {
-      await db().insert(rateLimit).values({ id: crypto.randomUUID(), key, count: 1, lastRequest: now });
-    }
-    return true;
-  }
-
-  if (row.count >= MAX_ATTEMPTS) return false;
-  await db().update(rateLimit).set({ count: row.count + 1 }).where(eq(rateLimit.id, row.id));
-  return true;
-}
 
 /**
  * Checks the signup passcode and, when it matches, hands the browser a
@@ -62,7 +33,7 @@ export async function enterSignupPasscode(passcode: string, turnstileToken: stri
   if (!(await verifyTurnstile(turnstileToken, ip))) {
     return { ok: false, error: 'ボット対策の確認に失敗しました。チェックをやり直してください。' };
   }
-  if (!(await withinAttemptLimit(ip))) {
+  if (!(await withinAttemptLimit(`signup-passcode:${ip}`, MAX_ATTEMPTS, WINDOW_MS))) {
     return { ok: false, error: '試行回数が多すぎます。15分ほど待ってから再度お試しください。' };
   }
   if (!passcode || !(await passcodeMatches(passcode, configured))) {

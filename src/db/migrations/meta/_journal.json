@@ -127,6 +127,13 @@
       "when": 1795492363782,
       "tag": "0017_member_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797323863775,
+      "tag": "0018_lesson_opened_at",
+      "breakpoints": true
     }
   ]
 }

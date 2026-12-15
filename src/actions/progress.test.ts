@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { toggleLessonComplete } from './progress'
 import { getDb } from '@/db'
 import { getAuth } from '@/lib/auth'
@@ -95,6 +95,58 @@ describe('Progress Actions', () => {
 
     expect(result).toMatchObject({ success: true, reward: null, unlocked: null })
     expect(recordLessonCompletion).not.toHaveBeenCalled()
+  })
+
+  describe('watch rule for members', () => {
+    // A 10-minute YouTube lesson: half of it is 300 seconds.
+    const videoLesson = { ...lesson, videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', duration: 600 }
+    const asMember = () =>
+      vi.mocked(getAuth).mockReturnValue({
+        api: { getSession: vi.fn().mockResolvedValue({ user: { id: 'user-1', name: 'M', email: 'm@example.com', role: 'MEMBER', status: 'ACTIVE' } }) },
+      } as unknown as ReturnType<typeof getAuth>)
+    const ago = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString()
+    // The shared mock signs everyone in as an admin; put it back afterwards.
+    const adminAuth = vi.mocked(getAuth).getMockImplementation()
+    afterEach(() => {
+      vi.mocked(getAuth).mockImplementation(adminAuth!)
+    })
+
+    it('refuses completion when the lesson page was never opened', async () => {
+      asMember()
+      const { insert, update } = mockDb([videoLesson], [course], [])
+      await expect(toggleLessonComplete('lesson-1', true)).resolves.toMatchObject({ success: false, error: expect.stringContaining('動画を半分以上視聴してから') })
+      expect(insert).not.toHaveBeenCalled()
+      expect(update).not.toHaveBeenCalled()
+      expect(recordLessonCompletion).not.toHaveBeenCalled()
+    })
+
+    it('refuses completion before half the video length has passed', async () => {
+      asMember()
+      mockDb([videoLesson], [course], [{ id: 'p1', isCompleted: false, openedAt: ago(60) }])
+      await expect(toggleLessonComplete('lesson-1', true)).resolves.toMatchObject({ success: false, error: expect.stringContaining('動画を半分以上視聴してから') })
+      expect(recordLessonCompletion).not.toHaveBeenCalled()
+    })
+
+    it('allows completion once half the video length has passed', async () => {
+      asMember()
+      mockDb([videoLesson], [course], [{ id: 'p1', isCompleted: false, openedAt: ago(301) }])
+      const result = await toggleLessonComplete('lesson-1', true)
+      expect(result).toMatchObject({ success: true, isCompleted: true, reward })
+    })
+
+    it('does not apply to a lesson without a video', async () => {
+      asMember()
+      mockDb([{ ...lesson, videoUrl: null, duration: 0 }], [course], [])
+      const result = await toggleLessonComplete('lesson-1', true)
+      expect(result).toMatchObject({ success: true, isCompleted: true })
+    })
+
+    it('still lets a member mark a lesson incomplete', async () => {
+      asMember()
+      mockDb([videoLesson], [course], [{ id: 'p1', isCompleted: true, openedAt: null }])
+      const result = await toggleLessonComplete('lesson-1', false)
+      expect(result).toMatchObject({ success: true, isCompleted: false })
+    })
   })
 
   it('should mark a lesson as incomplete', async () => {

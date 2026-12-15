@@ -6,10 +6,12 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// Report-Only until CSP_ENFORCE=true. The policy below is tight enough that a
-// mistake breaks rendering for everyone, so it collects violations against
-// real traffic first; flipping the variable then enforces it without a code
-// change (see DEPLOY.md).
+// Enforced by default. Set CSP_REPORT_ONLY=true *at build time* (a GitHub
+// Actions Variable, see DEPLOY.md) to only report violations instead, e.g.
+// while tracking down an embed the policy blocks. headers() is evaluated by
+// `next build` and baked into the routes manifest, so a Worker secret set
+// after the build has no effect on it — which is why the old runtime
+// CSP_ENFORCE switch never took effect and the policy stayed report-only.
 //
 // 'unsafe-inline' in script-src is required because pages are rendered
 // without a nonce; moving to nonces means making every route dynamic (see
@@ -50,9 +52,9 @@ const nextConfig: NextConfig = {
           },
           {
             key:
-              process.env.CSP_ENFORCE === "true"
-                ? "Content-Security-Policy"
-                : "Content-Security-Policy-Report-Only",
+              process.env.CSP_REPORT_ONLY === "true"
+                ? "Content-Security-Policy-Report-Only"
+                : "Content-Security-Policy",
             value: csp,
           },
         ],

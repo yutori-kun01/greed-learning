@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, requireUser } from '@/lib/session';
 import { buildObjectKey, getBucket, mediaUrl } from '@/lib/storage';
 import { sniffImage } from '@/lib/imageSniff';
+import { withinAttemptLimit } from '@/lib/attemptLimit';
 
 /**
  * Receives one file as the raw request body and writes it to R2 through the
@@ -66,6 +67,12 @@ export async function POST(req: Request) {
     uploaderId = (purpose.adminOnly ? await requireAdmin() : await requireUser()).id;
   } catch {
     return fail('Unauthorized', 401);
+  }
+
+  // The one upload open to every member: each file stays in R2 for good, so
+  // cap how fast one account can add them.
+  if (!purpose.adminOnly && !(await withinAttemptLimit(`upload-${purposeParam}:${uploaderId}`, 20, 60 * 60 * 1000))) {
+    return fail('アップロードの回数が多すぎます。1時間ほど待ってから再度お試しください', 429);
   }
 
   const size = Number(req.headers.get('content-length'));

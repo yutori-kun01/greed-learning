@@ -1,0 +1,1 @@
+ALTER TABLE `lessonProgress` ADD `openedAt` text;

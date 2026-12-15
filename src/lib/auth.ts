@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { getDb } from "@/db";
 import { APIError } from "better-auth/api";
 import { sendEmail } from "@/lib/email";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { captcha } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { siteSettings } from "@/db/schema";
@@ -32,7 +33,7 @@ export function getAuth(d1: D1Database) {
         await sendEmail({
           to: user.email,
           subject: "パスワード再設定のご案内",
-          html: `<p>${user.name || ''} 様</p><p>パスワードを再設定するには、以下のリンクをクリックしてください（このリンクは1時間有効です）。</p><p><a href="${url}">${url}</a></p><p>心当たりがない場合は、このメールを破棄してください。</p>`,
+          html: `<p>${escapeHtml(user.name || '')} 様</p><p>パスワードを再設定するには、以下のリンクをクリックしてください（このリンクは1時間有効です）。</p><p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p><p>心当たりがない場合は、このメールを破棄してください。</p>`,
         });
       },
     },
@@ -43,7 +44,7 @@ export function getAuth(d1: D1Database) {
         await sendEmail({
           to: user.email,
           subject: "メールアドレスの確認",
-          html: `<p>${user.name || ''} 様</p><p>以下のリンクからメールアドレスを確認してください。</p><p><a href="${url}">${url}</a></p>`,
+          html: `<p>${escapeHtml(user.name || '')} 様</p><p>以下のリンクからメールアドレスを確認してください。</p><p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`,
         });
       },
     },
@@ -82,7 +83,7 @@ export function getAuth(d1: D1Database) {
           await sendEmail({
             to: user.email,
             subject: "メールアドレス変更のご確認",
-            html: `<p>${user.name || ''} 様</p><p>メールアドレスを ${newEmail} に変更するリクエストを受け付けました。変更を確定するには、以下のリンクをクリックしてください。</p><p><a href="${url}">${url}</a></p><p>心当たりがない場合は、このメールを破棄してください。</p>`,
+            html: `<p>${escapeHtml(user.name || '')} 様</p><p>メールアドレスを ${escapeHtml(newEmail)} に変更するリクエストを受け付けました。変更を確定するには、以下のリンクをクリックしてください。</p><p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p><p>心当たりがない場合は、このメールを破棄してください。</p>`,
           });
         },
       },

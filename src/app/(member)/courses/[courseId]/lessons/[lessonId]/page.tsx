@@ -1,13 +1,14 @@
 import React from 'react';
 import { getDb } from '@/db';
 import { courses, lessons, lessonProgress } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { notFound, redirect } from 'next/navigation';
 import { preconnect } from 'react-dom';
 import { currentUser } from '@/lib/session';
 import { canOpenCourse } from '@/lib/journeyState';
 import LessonClientUI from './LessonClientUI';
 import { videoEmbed } from '@/lib/videoEmbed';
+import { requiredWatchSeconds } from '@/lib/watchRule';
 
 const db = () => getDb(process.env.DB as unknown as D1Database);
 
@@ -46,6 +47,19 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
   }
 
   const isCompleted = progressData[0]?.isCompleted || false;
+
+  // Start the server-side clock the completion check waits on, once per
+  // member and lesson. Only lessons with a watch rule need it.
+  if (!isCompleted && !progressData[0]?.openedAt && user.role !== 'ADMIN' && requiredWatchSeconds(lesson) > 0) {
+    const now = new Date().toISOString();
+    await db()
+      .insert(lessonProgress)
+      .values({ id: crypto.randomUUID(), userId: user.id, lessonId: lesson.id, isCompleted: false, watchedSeconds: 0, openedAt: now })
+      .onConflictDoUpdate({
+        target: [lessonProgress.userId, lessonProgress.lessonId],
+        set: { openedAt: sql`coalesce(${lessonProgress.openedAt}, ${now})` },
+      });
+  }
   const embed = videoEmbed(lesson.videoUrl);
   // Opens the connection to the video host while the page is still
   // streaming, so the player starts sooner (Loom's first load was slow).

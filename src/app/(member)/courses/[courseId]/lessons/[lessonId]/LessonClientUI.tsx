@@ -7,8 +7,7 @@ import RewardToast from '@/components/gamification/RewardToast';
 import type { Reward } from '@/lib/gamification';
 import type { Unlocked } from '@/lib/journeyState';
 
-/** Share of the video a member must watch before marking the lesson complete. */
-const REQUIRED_SHARE = 0.5;
+import { REQUIRED_SHARE } from '@/lib/watchRule';
 
 function formatTime(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -57,6 +56,11 @@ export default function LessonClientUI({
     startTransition(async () => {
       try {
         const result = await toggleLessonComplete(lessonId, newState);
+        if (!result.success) {
+          setIsCompleted(!newState);
+          setError(result.error);
+          return;
+        }
         // Only present the first time a lesson is completed; re-completing
         // awards nothing, so there is nothing to announce.
         if (result.reward) {

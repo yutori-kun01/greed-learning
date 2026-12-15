@@ -194,16 +194,16 @@ npx wrangler d1 time-travel restore greed-learning-db --bookmark=<上で得たbo
 > 復元は**データベース全体**が対象です。特定のテーブルだけを戻すことはできないので、
 > 部分的に戻したい場合はexportしたSQLから該当行を手で戻してください。
 
-### Content-Security-Policy を強制する
+### Content-Security-Policy（CSP）
 
-初期状態では CSP は **Report-Only**（違反を報告するだけでブロックしない）です。
-本番でしばらく運用し、ブラウザのコンソールに違反が出ないことを確認してから強制に切り替えてください。
+CSP は**初期状態で強制**です。記事やレッスンに不正なスクリプトが紛れ込んでも、ブラウザが実行を止めます。
 
-```bash
-npx wrangler secret put CSP_ENFORCE   # true と入力
-```
+埋め込み動画や画像が表示されないなど、CSP が原因と思われる問題が出たときは、一時的に「報告のみ」に切り替えられます。
 
-違反が出たまま強制にすると、該当する画像・埋め込み・スクリプトが表示されなくなります。
+1. GitHub の Settings → Secrets and variables → Actions → **Variables** に `CSP_REPORT_ONLY` = `true` を登録
+2. Actions → Deploy to Cloudflare → Run workflow で再デプロイ
+
+この値は**ビルド時**に読み込まれます。`wrangler secret put` で Worker に設定しても効きません。原因を直したら Variable を削除し、もう一度再デプロイして強制に戻してください。
 
 ### メールアドレスの確認
 
