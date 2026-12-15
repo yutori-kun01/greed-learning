@@ -41,4 +41,4 @@ bash distribution/build-zip.sh
 - 原稿を直したら `python3 distribution/make-manual.py` を実行してコミットします。次の2つが作り直されます。
   - `manual/MANUAL.html` …ZIPに入る、ダブルクリックで開くマニュアル
   - `manual/MANUAL_wordpress.html` …WordPress（SWELL の LP など）の「カスタムHTML」ブロックに貼るマニュアル（ZIPには入りません）
-- WordPress に貼るときは、ファイルの中身を**すべて**コピーして、カスタムHTMLブロック1つに貼り付けます。テーマの見出し・リスト・表の装飾は打ち消すようにしてあります。
+- WordPress に貼るときは、ファイルの中身（1行）を**すべて**コピーして、カスタムHTMLブロック1つに貼り付けます。中身は iframe なので、テーマのCSSはマニュアルに届きません。高さは自動で合わせます。
