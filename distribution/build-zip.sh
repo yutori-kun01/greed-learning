@@ -63,23 +63,42 @@ cp "$here/assets/icon.png" "$out/src/app/icon.png"
 cp "$here/assets/apple-icon.png" "$out/src/app/apple-icon.png"
 cp "$here/assets/favicon.ico" "$out/src/app/favicon.ico"
 
+# Old site names live on in migration history. A fresh database has no row
+# for those renames to touch, so in the ZIP they become no-ops under neutral
+# file names, and the never-used column default gets the neutral name. Wrangler
+# tracks applied migrations by file name, which a fresh database has none of.
+for n in 0010_rebrand_tider 0011_rebrand_taida; do
+  [ -f "$out/src/db/migrations/$n.sql" ] || { echo "build-zip: $n.sql が見つかりません。" >&2; exit 1; }
+done
+rm "$out/src/db/migrations/0010_rebrand_tider.sql" "$out/src/db/migrations/0011_rebrand_taida.sql"
+for n in 0010_noop 0011_noop; do
+  printf '%s\n' '-- Intentionally empty step (kept so later migration numbers stay in order).' \
+    'UPDATE `siteSettings` SET `siteName` = `siteName` WHERE 0;' > "$out/src/db/migrations/$n.sql"
+done
+replace src/db/migrations/meta/_journal.json '"tag": "0010_rebrand_tider"' '"tag": "0010_noop"'
+replace src/db/migrations/meta/_journal.json '"tag": "0011_rebrand_taida"' '"tag": "0011_noop"'
+replace src/db/migrations/0002_material_silverclaw.sql "DEFAULT 'N8N MARKETING'" "DEFAULT 'MY LEARNING'"
+replace src/db/schema.ts "default('N8N MARKETING')" "default('MY LEARNING')"
+for f in "$out"/src/db/migrations/meta/*_snapshot.json; do
+  perl -pi -e "s/N8N MARKETING/MY LEARNING/g" "$f"
+done
+
 # Buyer-facing docs. The setup manual is the same text as the note article.
 cp "$here/note/01_設定マニュアル.md" "$out/docs/SETUP_GUIDE.md"
 cp "$here/zip-root/docs/AI_ASSIST.md" "$out/docs/AI_ASSIST.md"
 cp "$here/zip-root/README_FIRST.txt" "$out/README_FIRST.txt"
 cp "$here/zip-root/LICENSE.txt" "$out/LICENSE.txt"
 
-# Nothing of the operator's may remain. Migrations keep historic site names,
-# which only rename an existing row and never show on a fresh site.
-leaks="$(grep -rniE "taida|yutori|$current_id|claude/attachment" "$out" \
-  --exclude-dir=migrations || true)"
+# Nothing of the operator's may remain, migrations included.
+leaks="$(grep -rnIiE "taida|tider|n8n marketing|怠惰|yutori|$current_id|claude/attachment" "$out" || true)"
 if [ -n "$leaks" ]; then
   echo "build-zip: 販売者固有の値が残っています:" >&2
   echo "$leaks" >&2
   exit 1
 fi
-if grep -q '［販売者名］' "$out/LICENSE.txt"; then
-  echo "注意: LICENSE.txt の［　］がまだ埋まっていません（distribution/zip-root/LICENSE.txt を編集してください）。" >&2
+if grep -q '［' "$out/LICENSE.txt"; then
+  echo "build-zip: LICENSE.txt に［　］が残っています。" >&2
+  exit 1
 fi
 
 mkdir -p "$here/dist"

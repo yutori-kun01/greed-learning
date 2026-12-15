@@ -12,9 +12,8 @@
 
 ## ZIPを作る
 
-1. `zip-root/LICENSE.txt` の［　］を埋め、先頭の注記段落を削除する
-2. 変更をコミットする（ZIPは最後のコミットから作られます）
-3. 次を実行する
+1. 変更をコミットする（ZIPは最後のコミットから作られます）
+2. 次を実行する
 
 ```bash
 bash distribution/build-zip.sh
