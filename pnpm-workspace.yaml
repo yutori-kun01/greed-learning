@@ -2,5 +2,8 @@ ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
 
-patchedDependencies:
-  '@opennextjs/cloudflare@1.20.3': patches/@opennextjs__cloudflare@1.20.3.patch
+
+# Security floor for a dev-only tool (vite's terser) that its dependents pin
+# below the patched release. It never ships in the Worker.
+overrides:
+  terser: ^5.51.3
