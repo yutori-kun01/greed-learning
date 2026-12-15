@@ -34,3 +34,11 @@ bash distribution/build-zip.sh
 - note のエディタは表に対応していないため、マニュアルは見出し・箇条書き・コードブロックだけで書いています。
 - コードブロック（```で囲んだ部分）は、note のコードブロック機能で貼ってください。
 - `xxxx` はあなたの環境ではなく、購入者それぞれのサブドメインを表す記号です。そのままで構いません。
+
+## マニュアル（MANUAL.html / WordPress 用）
+
+- `note/01_設定マニュアル.md`・`note/02_操作マニュアル.md`・`zip-root/docs/AI_ASSIST.md` が原稿です。
+- 原稿を直したら `python3 distribution/make-manual.py` を実行してコミットします。次の2つが作り直されます。
+  - `manual/MANUAL.html` …ZIPに入る、ダブルクリックで開くマニュアル
+  - `manual/MANUAL_wordpress.html` …WordPress（SWELL の LP など）の「カスタムHTML」ブロックに貼るマニュアル（ZIPには入りません）
+- WordPress に貼るときは、ファイルの中身を**すべて**コピーして、カスタムHTMLブロック1つに貼り付けます。テーマの見出し・リスト・表の装飾は打ち消すようにしてあります。

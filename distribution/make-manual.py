@@ -11,6 +11,9 @@ bare URLs, horizontal rules and image markers of the form
 <!-- image: NAME | caption -->, where NAME is a file in manual/img/ (.jpg).
 
 Usage: python3 distribution/make-manual.py [output path]
+
+With no argument it also writes manual/MANUAL_wordpress.html, a fragment
+for a WordPress Custom HTML block (e.g. a SWELL LP page).
 """
 
 import base64
@@ -197,10 +200,10 @@ p,li{margin:8px 0}
 ul,ol{padding-left:1.6em}
 strong{color:#9a3412}
 a{color:#1d4ed8;word-break:break-all}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);padding:2px 6px;border-radius:5px;border:1px solid var(--line);word-break:break-all}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);padding:2px 6px;border-radius:5px;border:1px solid var(--line);word-break:normal;overflow-wrap:anywhere}
 code.copy{cursor:copy}
 .code{position:relative;margin:12px 0}
-pre{margin:0;background:#111827;color:#f9fafb;padding:16px 18px;padding-right:90px;border-radius:10px;overflow-x:auto;font-size:14px;line-height:1.6}
+pre{margin:0;background:#111827;color:#f9fafb;padding:44px 18px 16px;border-radius:10px;overflow-x:auto;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit}
 .copy-btn{position:absolute;top:10px;right:10px;background:var(--gold);color:#111;border:0;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .table-wrap{overflow-x:auto;margin:14px 0}
@@ -221,7 +224,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:8px}
   nav.open{transform:none}
   html{scroll-padding-top:68px}
   main{padding:72px 20px 100px}
-  pre{padding:44px 14px 14px;white-space:pre-wrap;word-break:break-all}
+  pre{padding:44px 14px 14px}
   .copy-btn{top:8px;right:8px}
   .menu-btn{display:block;position:fixed;top:12px;left:12px;z-index:11;background:var(--navy);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px}
 }
@@ -258,6 +261,144 @@ JS = """
   nav.addEventListener('click',function(e){if(e.target.tagName==='A')nav.classList.remove('open')});
 })();
 """
+
+
+# --- WordPress (SWELL etc.) version ---------------------------------------
+# A fragment for a "Custom HTML" block. Themes style headings, lists, tables
+# and links inside post content (often with ::before/::after decorations), so
+# every element under #glm is first reverted to browser defaults, then styled
+# here; selectors start with #glm so they outrank theme class selectors. No
+# fixed full-height sidebar: the theme's own header and menus stay usable,
+# and a floating button opens the table of contents instead.
+WP_CSS = """
+#glm,#glm *,#glm *::before,#glm *::after{all:revert;box-sizing:border-box}
+#glm *::before,#glm *::after{content:none}
+#glm{--navy:#14213d;--gold:#c9a227;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--code:#f3f4f6;display:block;max-width:880px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;color:var(--ink);line-height:1.85;font-size:16px;text-align:left;letter-spacing:normal}
+#glm div,#glm p,#glm ul,#glm ol,#glm li,#glm figure,#glm table,#glm h1,#glm h2,#glm h3,#glm pre{background:none;border:0;box-shadow:none;text-align:left}
+#glm .glm-head{background:var(--navy);color:#e5e7eb;border-radius:14px;padding:24px 24px 18px;margin:0 0 20px}
+#glm .glm-title{color:#fff;font-size:22px;font-weight:700;margin:0 0 4px;line-height:1.5}
+#glm .glm-sub{font-size:13px;color:#9ca3af;margin:0 0 14px}
+#glm .glm-progress{background:rgba(255,255,255,.08);border-radius:10px;padding:10px 14px;font-size:13.5px;color:#e5e7eb}
+#glm .glm-progress b{color:#fff;font-weight:700}
+#glm .glm-bar{display:block;height:6px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:8px;overflow:hidden}
+#glm .glm-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+#glm .glm-toc{margin:14px 0 0;color:#e5e7eb}
+#glm .glm-toc summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--gold);list-style:revert}
+#glm .glm-tocbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;margin-top:8px}
+#glm .glm-nav a{display:block;color:#d1d5db;text-decoration:none;font-size:13.5px;padding:5px 8px;border-radius:6px;line-height:1.5;word-break:normal}
+#glm .glm-nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+#glm .glm-nav a.l1{color:var(--gold);font-weight:700;font-size:12px;letter-spacing:.08em;margin-top:10px;grid-column:1/-1}
+#glm .glm-nav a.is-done{color:#9ca3af}
+#glm .glm-nav a.is-done::after{content:" ✓";color:var(--gold)}
+#glm .glm-notice{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:14px 18px;margin:0 0 28px;font-size:14.5px;line-height:1.8}
+#glm h1,#glm h2,#glm h3{scroll-margin-top:96px;font-family:inherit;letter-spacing:normal;position:static}
+#glm h1{font-size:26px;font-weight:700;color:var(--navy);margin:56px 0 8px;padding:8px 0 0;border-top:4px solid var(--gold);line-height:1.5}
+#glm h1 .part{display:block;font-size:13px;color:var(--gold);letter-spacing:.12em;margin-bottom:4px}
+#glm h2{font-size:20px;font-weight:700;color:var(--navy);margin:44px 0 12px;padding:0 0 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;line-height:1.5}
+#glm h3{font-size:17px;font-weight:700;margin:28px 0 8px;padding:0;color:var(--navy);line-height:1.5}
+#glm .done{margin-left:auto;font-size:13px;font-weight:400;color:var(--mute);display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 12px;line-height:1.6}
+#glm .done input{width:16px;height:16px;margin:0;accent-color:var(--gold)}
+#glm p{margin:10px 0;padding:0}
+#glm ul,#glm ol{margin:10px 0;padding:0 0 0 1.6em}
+#glm ul{list-style:disc outside}
+#glm ul ul{list-style:circle outside}
+#glm ol{list-style:decimal outside}
+#glm li{display:list-item;margin:6px 0;padding:0}
+#glm strong{font-weight:700;color:#9a3412;background:none}
+#glm a{color:#1d4ed8;text-decoration:underline;word-break:break-all}
+#glm code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);color:#111827;padding:2px 6px;border-radius:5px;border:1px solid var(--line);word-break:normal;overflow-wrap:anywhere}
+#glm code.copy{cursor:copy}
+#glm .code{position:relative;margin:12px 0}
+#glm pre{display:block;margin:0;background:#111827;color:#f9fafb;padding:44px 18px 16px;border-radius:10px;overflow-x:auto;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#glm pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;word-break:normal}
+#glm .copy-btn{position:absolute;top:10px;right:10px;background:var(--gold);color:#111;border:0;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;line-height:1.5;font-family:inherit}
+#glm .table-wrap{overflow-x:auto;margin:14px 0}
+#glm table{display:table;border-collapse:collapse;width:100%;background:#fff;font-size:14.5px;margin:0}
+#glm thead{display:table-header-group}
+#glm tbody{display:table-row-group}
+#glm tr{display:table-row;background:none}
+#glm th,#glm td{display:table-cell;border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;background:#fff;color:var(--ink);font-weight:400}
+#glm th{background:#eef0f4;color:var(--navy);font-weight:700}
+#glm td:first-child code{white-space:nowrap;word-break:normal}
+#glm figure{display:block;margin:18px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+#glm figure img{display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:6px;margin:0}
+#glm figcaption{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+#glm .glm-fab{position:fixed;left:16px;bottom:20px;z-index:99990;background:var(--navy);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);font-family:inherit;line-height:1.4}
+#glm .glm-drawer{position:fixed;top:0;bottom:0;left:0;z-index:99991;width:86%;max-width:340px;background:var(--navy);color:#e5e7eb;overflow-y:auto;padding:20px 16px 40px;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgba(0,0,0,.35)}
+#glm .glm-drawer.open{transform:none}
+#glm .glm-close{display:block;margin:0 0 12px auto;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+#glm .glm-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:99992;background:var(--navy);color:#fff;padding:8px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#glm .glm-toast.show{opacity:1}
+@media (max-width:700px){
+#glm{font-size:15.5px}
+#glm .glm-head{padding:18px 16px 14px;border-radius:10px}
+#glm pre{padding:44px 14px 14px}
+#glm .copy-btn{top:8px;right:8px}
+#glm .glm-fab{bottom:84px}
+#glm h1{font-size:22px}
+#glm h2{font-size:18px}
+}
+@media print{#glm .glm-fab,#glm .glm-drawer,#glm .copy-btn,#glm .done{display:none}}
+"""
+
+WP_JS = """
+(function(){
+  var root=document.getElementById('glm');if(!root)return;
+  var KEY='greed-learning-manual-done';
+  var done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  var boxes=root.querySelectorAll('input[data-step]');
+  function refresh(){
+    var n=0;boxes.forEach(function(b){
+      var on=!!done[b.dataset.step];b.checked=on;if(on)n++;
+      root.querySelectorAll('.glm-nav a[href="#'+b.dataset.step+'"]').forEach(function(a){a.classList.toggle('is-done',on)});
+    });
+    root.querySelector('.glm-count').textContent=n+' / '+boxes.length;
+    root.querySelector('.glm-bar i').style.width=(boxes.length?n*100/boxes.length:0)+'%';
+  }
+  boxes.forEach(function(b){b.addEventListener('change',function(){
+    done[b.dataset.step]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}refresh();
+  })});
+  refresh();
+  var toast=root.querySelector('.glm-toast'),timer;
+  function copy(text){
+    function ok(){toast.textContent='コピーしました';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(function(){toast.classList.remove('show')},1200)}
+    function fallback(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}document.body.removeChild(t)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok,fallback)}else{fallback()}
+  }
+  root.querySelectorAll('.copy-btn').forEach(function(b){b.addEventListener('click',function(){copy(b.parentNode.querySelector('code').textContent)})});
+  root.querySelectorAll('code.copy').forEach(function(c){c.addEventListener('click',function(){copy(c.textContent)})});
+  var drawer=root.querySelector('.glm-drawer');
+  root.querySelector('.glm-fab').addEventListener('click',function(){drawer.classList.add('open')});
+  root.querySelector('.glm-close').addEventListener('click',function(){drawer.classList.remove('open')});
+  drawer.addEventListener('click',function(e){if(e.target.tagName==='A')drawer.classList.remove('open')});
+})();
+"""
+
+
+def build_wordpress(nav_html, bodies):
+    """Returns the fragment for a WordPress Custom HTML block (no blank lines,
+    which the editor could turn into stray paragraphs)."""
+    frag = (
+        '<div id="glm">'
+        "<style>%s</style>"
+        '<div class="glm-head"><div class="glm-title">会員サイト マニュアル</div>'
+        '<div class="glm-sub">設定編 → 操作編 の順に進めます</div>'
+        '<div class="glm-progress">設定の進み具合 <b class="glm-count">0 / 0</b><span class="glm-bar"><i></i></span></div>'
+        '<details class="glm-toc" open><summary>目次</summary><div class="glm-nav glm-tocbody">%s</div></details></div>'
+        '<div class="glm-notice">各手順の「完了」にチェックを入れると、進み具合がお使いのブラウザに記録されます。<br>'
+        "灰色の枠で囲まれた文字（<code>greed-learning-db</code> など）や黒い枠は、クリックでコピーできます。<br>"
+        "画面左下の「目次」ボタンから、いつでも各手順に移動できます。</div>"
+        "%s"
+        '<button type="button" class="glm-fab">☰ 目次</button>'
+        '<div class="glm-drawer glm-nav"><button type="button" class="glm-close">閉じる ✕</button>%s</div>'
+        '<div class="glm-toast"></div>'
+        "<script>%s</script>"
+        "</div>"
+    ) % (WP_CSS, nav_html, "\n".join(bodies), nav_html, WP_JS)
+    # Newlines inside code blocks become entities, so the copied text keeps
+    # its blank lines while the fragment itself has none.
+    frag = re.sub(r"<pre>.*?</pre>", lambda m: m.group(0).replace("\n", "&#10;"), frag, flags=re.S)
+    return "\n".join(line for line in frag.splitlines() if line.strip()) + "\n"
 
 
 def main():
@@ -300,6 +441,10 @@ def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "manual" / "MANUAL.html"
     out.write_text(page, encoding="utf-8")
     print("作成しました: %s" % out)
+    if len(sys.argv) == 1:
+        wp_out = HERE / "manual" / "MANUAL_wordpress.html"
+        wp_out.write_text(build_wordpress("\n".join(nav), bodies), encoding="utf-8")
+        print("作成しました: %s（WordPress のカスタムHTMLブロック用）" % wp_out)
 
 
 if __name__ == "__main__":
